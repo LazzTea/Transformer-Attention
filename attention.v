@@ -7,10 +7,23 @@ module attention #(
   parameter VALUE_FILE = "data/value.mem"
 ) (
   input wire clk,
-  input wire rst,
+  input wire rst_btn,
 
   input wire ready
 );
+
+
+(* ASYNC_REG = "TRUE" *) 
+reg [1:0] rst_ff = 2'b11;
+
+always @(posedge clk or posedge rst_btn) begin
+  if (rst_btn)
+    rst_ff <= 2'b11;
+  else
+    rst_ff <= {rst_ff[0], 1'b0};
+end
+
+wire rst = rst_ff[1];
 
 
 // In/Out QK
