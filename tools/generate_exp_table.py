@@ -2,12 +2,14 @@ import math
 
 DEPTH = 64
 FRACTIONAL_BITS = 16
+SCORE_FRACTIONAL_BITS = 3
 
 scale = 2 ** FRACTIONAL_BITS
+step = 2 ** SCORE_FRACTIONAL_BITS
 score_gap = 0
 
 while True:
-    value = int(scale * math.exp(-score_gap / math.sqrt(DEPTH)))
+    value = int(scale * math.exp(-score_gap / (step * math.sqrt(DEPTH))))
     if value == 0:
         break
 

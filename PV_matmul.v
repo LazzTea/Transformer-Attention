@@ -15,7 +15,7 @@ module PV_matmul #(
   input wire [LANES-1:0] p_lane_valid,
   input wire p_row_end,
 
-  output reg [LANES*25-1:0] o,
+  output reg [LANES*8-1:0] o,
   output reg [LANES-1:0] o_valid,
   output reg [$clog2(N)-1:0] o_row,
   output reg [$clog2(D)-1:0] o_col,
@@ -23,8 +23,8 @@ module PV_matmul #(
   output reg done
 );
 
-localparam SW = 25; 
-localparam PW = 24;
+localparam SW = 36;   
+localparam PW = 36;   
 localparam CW = $clog2(N);
 localparam GROUPS = N / LANES;
 
@@ -137,6 +137,28 @@ always @(posedge clk or posedge rst) begin
   end
 end
 
+wire [LANES*PW-1:0] pv;
+
+genvar m;
+generate
+  for (m = 0; m < LANES; m = m + 1) begin : lane
+    fp8_fixed_mul u_mul (
+      .p(p_word[17*m +: 17]),
+      .v(v_word[8*m +: 8]),
+
+      .pv(pv[PW*m +: PW])
+    );
+  end
+endgenerate
+
+// O value to FP8
+wire [7:0] o_fp8;
+
+fp8_encode u_encode (
+  .x(o_new),
+  .f(o_fp8)
+);
+
 // Datapath
 always @* begin
   tree = 0;
@@ -156,9 +178,9 @@ always @(posedge clk) begin
   v_word <= VT[c*GROUPS + g];
   {first_1, last_1, c_1, row_1} <= {g == 0, g == cur_last, c, cur_row};
 
-  // Step 2: Multiply, lane l uses key g*LANES + l
+  // Step 2: Multiply
   for (l = 0; l < LANES; l = l + 1)
-    prod[l] <= $signed({1'b0, p_word[17*l +: 17]}) * $signed(v_word[8*l +: 8]);
+    prod[l] <= $signed(pv[PW*l +: PW]);
   {first_2, last_2, c_2, row_2} <= {first_1, last_1, c_1, row_1};
 
   // Step 3: Sum the lanes
@@ -169,7 +191,7 @@ always @(posedge clk) begin
   if (vld_3) begin
     o_acc[c_3] <= o_new;
     if (last_3)
-      o[SW*(c_3 % LANES) +: SW] <= o_new;
+      o[8*(c_3 % LANES) +: 8] <= o_fp8;
   end
 end
 

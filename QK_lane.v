@@ -1,23 +1,27 @@
-module qk_lane #(parameter SW = 23)
+module qk_lane #(parameter SW = 43)
 (
   input wire clk,
   input wire rst,
 
-  input wire signed [7:0] q,
-  input wire signed [7:0] kt,
+  input wire [7:0] q,
+  input wire [7:0] kt,
 
   input wire first,
   input wire last,
   input wire vld,
   input wire mask,
 
-  output reg signed [SW-1:0] s,
+  output reg [SW-1:0] s,
   output reg valid
 );
 
 reg signed [SW-1:0] sum;
 
-wire signed [SW-1:0] acc = first ? q * kt : sum + q * kt;
+wire signed [36:0] p;
+
+fp8_mul m (q, kt, p);
+
+wire signed [SW-1:0] acc = first ? p : sum + p;
 
 always @(posedge clk or posedge rst) begin
   if (rst) begin

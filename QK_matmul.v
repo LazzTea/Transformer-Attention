@@ -3,14 +3,15 @@ module QK_matmul #(
   parameter D = 64,
   parameter LANES = 8,
   parameter QUERY_FILE = "",
-  parameter KEY_FILE = ""
+  parameter KEY_FILE = "",
+  parameter SW = 37 + $clog2(D)
 ) (
   input wire clk,
   input wire rst,
 
   input wire ready,
 
-  output wire [LANES*(17+$clog2(D))-1:0] s,
+  output wire [LANES*SW-1:0] s,
   output wire [LANES-1:0] valid,
 
   output reg [$clog2(N)-1:0] j_out,
@@ -18,7 +19,6 @@ module QK_matmul #(
   output reg done
 );
 
-localparam SW = 17 + $clog2(D);
 localparam GROUPS = N / LANES;
 
 reg [$clog2(N)-1:0] i = 0;
@@ -28,11 +28,11 @@ reg [$clog2(D)-1:0] k = 0;
 // Q:  N x D, one INT8 per entry, address i*D + k
 // KT: D x GROUPS words, LANES INT8 per word, address k*GROUPS + g
 //     byte b of the word is K[g*LANES + b][k]
-reg signed [7:0] Q [0:N*D-1];
+reg [7:0] Q [0:N*D-1];
 reg [8*LANES-1:0] KT [0:D*GROUPS-1];
 
 // Entries
-reg signed [7:0] q;
+reg [7:0] q;
 reg [8*LANES-1:0] kt;
 
 initial begin

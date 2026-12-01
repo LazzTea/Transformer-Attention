@@ -2,7 +2,7 @@ module softmax #(
   parameter ROW_LENGTH = 64,
   parameter DEPTH = 64,
   parameter LANES = 8,
-  parameter SCORE_WIDTH = 17 + $clog2(DEPTH)
+  parameter SCORE_WIDTH = 37 + $clog2(DEPTH)   // FP8 Q x K scores, 18 fractional bits
 ) 
 (
   input wire clk,
@@ -87,7 +87,12 @@ reg [LANES-1:0] output_mask;
 // regenerate this table if depth changes
 `include "softmax_exp.vh"
 
+// the exp table is indexed by (max - score) with 3 of the 18 fractional bits kept
+localparam EXP_SHIFT = 15;
+localparam EXP_ENTRIES = 1024;
+
 reg signed [SCORE_WIDTH-1:0] score;
+reg [SCORE_WIDTH-1:0] exp_input;
 reg [17 * LANES-1:0] exp_weights;
 reg [SUM_WIDTH-1:0] weight_sum;
 reg [SUM_WIDTH-1:0] next_weight_sum;
@@ -100,8 +105,9 @@ always @* begin
 
   for (score_lane = 0; score_lane < LANES; score_lane = score_lane + 1) begin
     score = group_scores[SCORE_WIDTH * score_lane +: SCORE_WIDTH];
-    if (group_mask[score_lane])
-      exp_weights[17 * score_lane +: 17] = exp_score(max_score - score);
+    exp_input = (max_score - score) >>> EXP_SHIFT;
+    if (group_mask[score_lane] && exp_input < EXP_ENTRIES)
+      exp_weights[17 * score_lane +: 17] = exp_score(exp_input[9:0]);
     next_weight_sum = next_weight_sum + exp_weights[17 * score_lane +: 17];
   end
 end
