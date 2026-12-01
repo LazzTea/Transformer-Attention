@@ -2,9 +2,9 @@ module attention #(
   parameter N = 512,
   parameter D = 64,
   parameter LANES = 8,
-  parameter QUERY_FILE = "data/query.mem",
-  parameter KEY_FILE = "data/key.mem",
-  parameter VALUE_FILE = "data/value.mem"
+  parameter QUERY_FILE = "query.mem",
+  parameter KEY_FILE = "key.mem",
+  parameter VALUE_FILE = "value.mem"
 ) (
   input wire clk,
   input wire rst_btn,
