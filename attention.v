@@ -95,7 +95,7 @@ PV_matmul #(
 
   .o(o), .o_valid(o_valid),
   .o_row(o_row), .o_col(o_col),
-  .pv_done(pv_done)
+  .done(pv_done)
 );
 
 // Need to Address Output
