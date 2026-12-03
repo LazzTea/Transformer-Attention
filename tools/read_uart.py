@@ -21,6 +21,8 @@ cycles = int.from_bytes(data[:4], "little")
 o = np.frombuffer(data[4:], dtype=np.int8).reshape(N, D)
 rows, cols = np.nonzero(o != expected)
 mismatches = len(rows)
+latency = cycles / CLOCK * 1e6
+token_throughput = N * D / (latency)
 
 mismatch_file = "uart_mismatches.csv"
 with open(mismatch_file, "w", newline="", encoding="utf-8") as f:
@@ -31,6 +33,7 @@ with open(mismatch_file, "w", newline="", encoding="utf-8") as f:
 
 print(f"Cycles:     {cycles:,}")
 print(f"Latency:    {cycles / CLOCK * 1e6:.2f} us")
+print(f"Token Throughput: {token_throughput}")
 print(f"Mismatches: {mismatches} / {N * D}")
 print(f"Mismatch report: {mismatch_file}")
 print(f"Accuracy" : {1-(mismatches / N*D)})
