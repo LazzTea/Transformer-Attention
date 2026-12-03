@@ -1,3 +1,4 @@
+import csv
 import sys
 import numpy as np
 import serial
@@ -18,9 +19,18 @@ if len(data) != 4 + N * D:
 
 cycles = int.from_bytes(data[:4], "little")
 o = np.frombuffer(data[4:], dtype=np.int8).reshape(N, D)
-mismatches = np.count_nonzero(o != expected)
+rows, cols = np.nonzero(o != expected)
+mismatches = len(rows)
+
+mismatch_file = "uart_mismatches.csv"
+with open(mismatch_file, "w", newline="", encoding="utf-8") as f:
+    writer = csv.writer(f)
+    writer.writerow(["row", "column", "expected", "actual"])
+    for row, col in zip(rows, cols):
+        writer.writerow([row, col, expected[row, col], o[row, col]])
 
 print(f"Cycles:     {cycles:,}")
 print(f"Latency:    {cycles / CLOCK * 1e6:.2f} us")
 print(f"Mismatches: {mismatches} / {N * D}")
+print(f"Mismatch report: {mismatch_file}")
 print("PASS" if mismatches == 0 else "FAIL")
