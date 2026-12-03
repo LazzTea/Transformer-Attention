@@ -27,7 +27,6 @@ reg [$clog2(D)-1:0] k = 0;
 
 // Q:  N x D, one INT8 per entry, address i*D + k
 // KT: D x GROUPS words, LANES INT8 per word, address k*GROUPS + g
-//     byte b of the word is K[g*LANES + b][k]
 reg [7:0] Q [0:N*D-1];
 reg [8*LANES-1:0] KT [0:D*GROUPS-1];
 

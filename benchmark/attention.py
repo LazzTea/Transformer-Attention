@@ -40,7 +40,6 @@ def attention(Q, K, V):
     P = P - (P * total > (W << 16)).long()
     return encode_fp8(P @ V)
 
-# exact causal attention on the same FP8 values, used only to measure accuracy
 def reference_attention(Q, K, V):
     Q, K, V = (FP8_TABLE[M.long()].double() / 2**9 for M in (Q, K, V))
     scores = (Q @ K.T / 8).masked_fill(~CAUSAL, float("-inf"))
