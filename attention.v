@@ -9,7 +9,13 @@ module attention #(
   input wire clk,
   input wire rst_btn,
 
-  input wire ready
+  input wire ready,
+
+  output wire [LANES*25-1:0]    o,
+  output wire [LANES-1:0]       o_valid,
+  output wire [$clog2(N)-1:0]   o_row,
+  output wire [$clog2(D)-1:0]   o_col,
+  output wire                   pv_done
 );
 
 
@@ -54,13 +60,6 @@ wire [LANES*17-1:0]         p;            // probabilities
 wire [LANES-1:0]            p_lane_valid; // probability_lane_valid
 wire                        p_row_end;    // probability_row_end
 
-wire [LANES*25-1:0]         o;
-wire [LANES-1:0]            o_valid;
-wire [$clog2(N)-1:0]        o_row;
-wire [$clog2(D)-1:0]        o_col;
-
-wire pv_done;
-
 QK_matmul #(
   .N(N), .D(D), .LANES(LANES),
   .QUERY_FILE(QUERY_FILE),
@@ -98,7 +97,6 @@ PV_matmul #(
   .done(pv_done)
 );
 
-// Need to Address Output
 
 
 endmodule
