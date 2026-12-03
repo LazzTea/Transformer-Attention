@@ -20,7 +20,7 @@ def attention(Q, K, V):
 
 # exp(-x / 8) with 1.0 = 65536, must match softmax_exp.vh
 def exp_score(x):
-    return np.floor(65536.0 * np.exp(-x / 8.0) + 0.5).astype(np.int64)
+    return np.floor(65536.0 * np.exp(-x / 8.0)).astype(np.int64)
 
 # same integer math as QK_matmul -> softmax -> PV_matmul
 def fixed_point_attention(Q, K, V):
