@@ -38,22 +38,34 @@ reg [LANES-1:0] score_masks [0:2*GROUPS-1];
 reg input_bank;
 reg [COLUMN_WIDTH-1:0] input_row;
 reg signed [SCORE_WIDTH-1:0] input_max;
+reg signed [SCORE_WIDTH-1:0] lane_max [0:LANES-1];
 reg signed [SCORE_WIDTH-1:0] group_max;
-reg signed [SCORE_WIDTH-1:0] input_score;
+reg input_row_end;
+
+wire signed [SCORE_WIDTH-1:0] row_max = group_max > input_max ? group_max : input_max;
 
 wire [GROUP_WIDTH-1:0] input_group = qk_column_start / LANES;
-wire [GROUP_WIDTH:0] write_address = input_bank * GROUPS + input_group;  
+wire [GROUP_WIDTH:0] write_address = input_bank * GROUPS + input_group;
 
 integer input_lane;
+integer tree_width;
 
-// update the row max with the incoming scores
+// find the incoming group's max with a compare tree
 always @* begin
-  group_max = input_max;
-
   for (input_lane = 0; input_lane < LANES; input_lane = input_lane + 1) begin
-    input_score = qk_scores[SCORE_WIDTH * input_lane +: SCORE_WIDTH];
-    if (qk_lane_valid[input_lane] && input_score > group_max)
-      group_max = input_score;
+    if (qk_lane_valid[input_lane])
+      lane_max[input_lane] = qk_scores[SCORE_WIDTH * input_lane +: SCORE_WIDTH];
+    else
+      lane_max[input_lane] = MIN_SCORE;
+  end
+
+  for (tree_width = LANES / 2; tree_width > 0; tree_width = tree_width / 2) begin
+    for (input_lane = 0; input_lane < tree_width; input_lane = input_lane + 1) begin
+      if (lane_max[2 * input_lane] > lane_max[2 * input_lane + 1])
+        lane_max[input_lane] = lane_max[2 * input_lane];
+      else
+        lane_max[input_lane] = lane_max[2 * input_lane + 1];
+    end
   end
 end
 
@@ -151,6 +163,8 @@ always @(posedge clk or posedge rst) begin
     input_bank <= 0;
     input_row <= 0;
     input_max <= MIN_SCORE;
+    group_max <= MIN_SCORE;
+    input_row_end <= 0;
 
     probabilities <= 0;
     probabilities_valid <= 0;
@@ -163,13 +177,19 @@ always @(posedge clk or posedge rst) begin
     probability_lane_valid <= 0;
     probability_row_end <= 0;
 
-    // switch banks when the incoming row ends
-    input_max <= group_max;
-    if (qk_row_end) begin
+    // the row max lags the scores by one clock
+    group_max <= lane_max[0];
+    input_row_end <= qk_row_end;
+
+    input_max <= row_max;
+    if (input_row_end)
       input_max <= MIN_SCORE;
+
+    // switch banks when the incoming row ends
+    if (qk_row_end) begin
       input_bank <= !input_bank;
       input_row <= input_row + 1'b1;
-    end  
+    end
 
     case (state)
       IDLE: begin
@@ -177,14 +197,16 @@ always @(posedge clk or posedge rst) begin
           row_bank <= input_bank;
           row_number <= input_row;
           last_group <= input_group;
-          max_score <= group_max;
           group_index <= 0;
           weight_sum <= 0;
           state <= READ_SCORES;
         end
       end
 
-      READ_SCORES: state <= SUM_WEIGHTS;
+      READ_SCORES: begin
+        max_score <= row_max;
+        state <= SUM_WEIGHTS;
+      end
 
       SUM_WEIGHTS: begin
         weight_sum <= next_weight_sum;
