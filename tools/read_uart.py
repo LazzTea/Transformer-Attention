@@ -22,7 +22,7 @@ o = np.frombuffer(data[4:], dtype=np.int8).reshape(N, D)
 rows, cols = np.nonzero(o != expected)
 mismatches = len(rows)
 latency = cycles / CLOCK * 1e6
-token_throughput = N * D / (latency)
+token_throughput = (N / (latency)) * 1e6
 
 mismatch_file = "uart_mismatches.csv"
 with open(mismatch_file, "w", newline="", encoding="utf-8") as f:
